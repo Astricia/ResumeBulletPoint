@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Context-Aware AI Resume Assistant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    /* ===============================
+       Design Tokens (Color, Spacing)
+       =============================== */
+    :root {
+      --bg-page: #0f172a;
+      --bg-gradient: radial-gradient(circle at top, #1e293b 0, #020617 55%);
+      --card-bg: #0b1120;
+      --card-elevated-bg: #020617;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.12);
+      --accent-strong: #4338ca;
+      --border-subtle: #1f2937;
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --text-soft: #6b7280;
+      --error-bg: rgba(239, 68, 68, 0.1);
+      --error-border: #ef4444;
+      --error-text: #fecaca;
+      --success-bg: rgba(34, 197, 94, 0.08);
+      --success-border: #22c55e;
+      --success-text: #bbf7d0;
+
+      --radius-lg: 20px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+
+      --shadow-soft: 0 18px 40px rgba(15, 23, 42, 0.55);
+      --shadow-subtle: 0 10px 30px rgba(15, 23, 42, 0.4);
+
+      --space-xs: 6px;
+      --space-sm: 10px;
+      --space-md: 16px;
+      --space-lg: 24px;
+      --space-xl: 32px;
+      --space-2xl: 40px;
+
+      --transition-fast: 0.18s ease-out;
+      --transition-med: 0.25s ease-out;
+    }
+
+    /* ===============================
+       Global Layout & Typography
+       =============================== */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+      color: var(--text-main);
+      background: var(--bg-page);
+      background-image: var(--bg-gradient);
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      padding: var(--space-lg);
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1120px;
+      background: linear-gradient(
+          135deg,
+          rgba(148, 163, 184, 0.05),
+          transparent 55%
+        ),
+        radial-gradient(circle at top left, rgba(79, 70, 229, 0.22), transparent 60%),
+        var(--card-bg);
+      border-radius: 28px;
+      box-shadow: var(--shadow-soft);
+      padding: var(--space-xl);
+      display: flex;
+      gap: var(--space-xl);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Subtle background glow element */
+    .app-shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(248, 250, 252, 0.04), transparent 60%),
+        radial-gradient(circle at 80% 80%, rgba(79, 70, 229, 0.18), transparent 65%);
+      mix-blend-mode: screen;
+      opacity: 0.9;
+    }
+
+    .app-shell-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      width: 100%;
+      gap: var(--space-xl);
+    }
+
+    .left-pane,
+    .right-pane {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* ===============================
+       Left Pane (Hero / Marketing)
+       =============================== */
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      backdrop-filter: blur(14px);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #a5b4fc 0, #4f46e5 60%, #1d4ed8 100%);
+      box-shadow: 0 0 10px rgba(129, 140, 248, 0.9);
+    }
+
+    .hero-title {
+      margin-top: var(--space-lg);
+      margin-bottom: var(--space-sm);
+      font-size: clamp(2.1rem, 2.7vw, 2.7rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: #f9fafb;
+    }
+
+    .hero-highlight {
+      background: linear-gradient(120deg, #a5b4fc, #4f46e5, #22d3ee);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-subtitle {
+      margin: 0 0 var(--space-lg);
+      font-size: 0.98rem;
+      color: var(--text-muted);
+      max-width: 440px;
+    }
+
+    .hero-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .metric-card {
+      flex: 1 1 140px;
+      min-width: 0;
+      background: rgba(15, 23, 42, 0.8);
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-label {
+      font-size: 0.77rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-soft);
+    }
+
+    .metric-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .metric-hint {
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+
+    .hero-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+      font-size: 0.9rem;
+      color: var(--text-soft);
+    }
+
+    .hero-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-bullet-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 6px rgba(79, 70, 229, 0.85);
+    }
+
+    /* ===============================
+       Right Pane (Form + Output)
+       =============================== */
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.95);
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(31, 41, 55, 0.9);
+      box-shadow: var(--shadow-subtle);
+      padding: var(--space-lg);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: #e5e7eb;
+    }
+
+    .card-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--text-soft);
+    }
+
+    .card-badge {
+      padding: 2px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(79, 70, 229, 0.7);
+      color: #c7d2fe;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    /* ===============================
+       Form Styles
+       =============================== */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: #e5e7eb;
+    }
+
+    .label-required {
+      color: #fca5a5;
+      margin-left: 4px;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      padding: 9px 11px;
+      outline: none;
+      transition: border-color var(--transition-fast),
+        box-shadow var(--transition-fast),
+        background-color var(--transition-fast),
+        transform var(--transition-fast);
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #6b7280;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.85),
+        0 0 0 18px rgba(79, 70, 229, 0.15);
+      background: rgba(15, 23, 42, 0.95);
+      transform: translateY(-1px);
+    }
+
+    select {
+      appearance: none;
+      padding-right: 28px;
+      background-image: linear-gradient(45deg, transparent 50%, #6b7280 50%),
+        linear-gradient(135deg, #6b7280 50%, transparent 50%);
+      background-position: calc(100% - 16px) 11px, calc(100% - 11px) 11px;
+      background-size: 6px 6px;
+      background-repeat: no-repeat;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 90px;
+    }
+
+    .field-hint {
+      font-size: 0.78rem;
+      color: var(--text-soft);
+    }
+
+    .button-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    button {
+      border-radius: 999px;
+      border: none;
+      padding: 9px 18px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #f9fafb;
+      font-size: 0.9rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 12px 24px rgba(79, 70, 229, 0.55);
+      transform: translateY(0);
+      transition: transform var(--transition-fast),
+        box-shadow var(--transition-fast),
+        background var(--transition-fast),
+        opacity var(--transition-fast);
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 40px rgba(79, 70, 229, 0.65);
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 8px 16px rgba(79, 70, 229, 0.4);
+    }
+
+    button:disabled {
+      cursor: default;
+      opacity: 0.7;
+      box-shadow: 0 8px 18px rgba(79, 70, 229, 0.45);
+    }
+
+    .button-secondary-text {
+      font-size: 0.8rem;
+      color: var(--text-soft);
+    }
+
+    /* Animated loading indicator inside button */
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      border: 2px solid rgba(239, 246, 255, 0.3);
+      border-top-color: #f9fafb;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ===============================
+       Status / Feedback
+       =============================== */
+    .status {
+      min-height: 22px;
+      font-size: 0.82rem;
+      margin-top: var(--space-sm);
+      border-radius: 12px;
+      padding: 6px 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #6b7280;
+      flex-shrink: 0;
+    }
+
+    .status.error {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    .status.error::before {
+      background: #f97373;
+      box-shadow: 0 0 10px rgba(248, 113, 113, 0.8);
+    }
+
+    .status.success {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
+    .status.success::before {
+      background: #22c55e;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.75);
+    }
+
+    /* ===============================
+       Output Card
+       =============================== */
+    .output-card {
+      background: radial-gradient(circle at top left, rgba(79, 70, 229, 0.16), transparent 65%),
+        rgba(15, 23, 42, 0.95);
+      overflow: visible;
+    }
+
+    .output-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-sm);
+    }
+
+    .pill {
+      padding: 2px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      color: var(--text-muted);
+    }
+
+    .pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(79, 70, 229, 0.85);
+    }
+
+    .output-list {
+      list-style: none;
+      margin: var(--space-sm) 0 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+      font-size: 0.9rem;
+      min-width: 0;
+    }
+
+    .output-list li {
+      position: relative;
+      padding: 7px 10px 7px 18px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(31, 41, 55, 0.95);
+      transition: border-color var(--transition-med), transform var(--transition-med),
+        box-shadow var(--transition-med), background-color var(--transition-med);
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+      white-space: normal;
+      min-width: 0;
+    }
+
+    .output-list li::before {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 0.85em;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 3px;
+      border-radius: 999px;
+      background: #a5b4fc;
+      box-shadow: 0 0 8px rgba(129, 140, 248, 0.8);
+    }
+
+    .output-list li:hover {
+      border-color: rgba(129, 140, 248, 0.7);
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.8);
+      transform: translateY(-1px);
+      background: rgba(15, 23, 42, 0.98);
+    }
+
+    .output-empty {
+      font-size: 0.86rem;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+
+    .note {
+      margin-top: var(--space-sm);
+      font-size: 0.78rem;
+      color: var(--text-soft);
+    }
+
+    .note code {
+      background: rgba(15, 23, 42, 0.9);
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      font-size: 0.78rem;
+    }
+
+    /* ===============================
+       Responsive
+       =============================== */
+    @media (max-width: 960px) {
+      body {
+        padding: var(--space-md);
+      }
+
+      .app-shell {
+        padding: var(--space-lg);
+        border-radius: 22px;
+      }
+
+      .app-shell-inner {
+        flex-direction: column;
+      }
+
+      .hero-subtitle {
+        max-width: none;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: var(--space-md);
+      }
+
+      .brand-badge {
+        font-size: 0.72rem;
+      }
+
+      .hero-title {
+        font-size: 1.7rem;
+      }
+
+      .card {
+        padding: var(--space-md);
+      }
+
+      .button-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="app-shell-inner">
+      <!-- =========================
+           LEFT PANE – "Marketing" / Context
+           ========================= -->
+      <section class="left-pane">
+        <div class="brand-badge">
+          <span class="brand-dot"></span>
+          <span>AI Resume Studio • Beta</span>
+        </div>
+
+        <h1 class="hero-title">
+          Turn your skills into
+          <span class="hero-highlight">recruiter‑ready bullet points</span>.
+        </h1>
+
+        <p class="hero-subtitle">
+          A context‑aware AI assistant that transforms your role, experience, and projects into concise,
+          ATS‑friendly resume bullets in seconds.
+        </p>
+
+        <div class="hero-metrics">
+          <div class="metric-card">
+            <span class="metric-label">Output</span>
+            <span class="metric-value">5 tailored bullets</span>
+            <span class="metric-hint">Each under 20 words, action‑driven, optimized for screening tools.</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Control</span>
+            <span class="metric-value">Context aware</span>
+            <span class="metric-hint">Grounded in your skills & projects to reduce hallucinations.</span>
+          </div>
+        </div>
+
+        <ul class="hero-list">
+          <li>
+            <span class="hero-bullet-dot"></span>
+            <span>Ideal for fresher and early‑career tech roles.</span>
+          </li>
+          <li>
+            <span class="hero-bullet-dot"></span>
+            <span>No signup, no backend — runs locally in your browser.</span>
+          </li>
+          <li>
+            <span class="hero-bullet-dot"></span>
+            <span>Perfect as a portfolio project to showcase your frontend + AI skills.</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- =========================
+           RIGHT PANE – Form + Output
+           ========================= -->
+      <section class="right-pane">
+        <div class="stack">
+          <!-- Form Card -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Your role & context</h2>
+                <p class="card-subtitle">
+                  Provide a bit of detail; the assistant handles the phrasing and ATS‑friendly structure.
+                </p>
+              </div>
+              <span class="card-badge">Step 1 · Input</span>
+            </div>
+
+            <form id="resume-form" novalidate>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="jobRole">
+                    Target job role
+                    <span class="label-required">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="jobRole"
+                    placeholder="e.g. Frontend Developer, Data Analyst"
+                    required
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="experienceLevel">
+                    Experience level
+                    <span class="label-required">*</span>
+                  </label>
+                  <select id="experienceLevel" required>
+                    <option value="">Choose experience</option>
+                    <option value="Fresher">Fresher</option>
+                    <option value="1–3 years">1–3 years</option>
+                  </select>
+                </div>
+
+                <div class="form-group full-width">
+                  <label for="skills">
+                    Key skills (comma separated)
+                    <span class="label-required">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="skills"
+                    placeholder="e.g. JavaScript, React, HTML, CSS, REST APIs"
+                    required
+                  />
+                  <p class="field-hint">
+                    Include tools, languages, and relevant soft skills. The AI will stay grounded in this list.
+                  </p>
+                </div>
+
+                <div class="form-group full-width">
+                  <label for="projectDescription">Project to highlight (optional)</label>
+                  <textarea
+                    id="projectDescription"
+                    placeholder="Briefly describe a project: stack, your responsibilities, and measurable impact."
+                  ></textarea>
+                  <p class="field-hint">
+                    Example: “Built a React dashboard with REST APIs, improved page load by 30%, used charting library for
+                    analytics.”
+                  </p>
+                </div>
+              </div>
+
+              <div class="button-row">
+                <button type="submit" id="generateBtn">
+                  <span id="btnLabel">Generate bullets with AI</span>
+                  <span class="spinner" id="btnSpinner" style="display: none;"></span>
+                </button>
+                <span class="button-secondary-text">
+                  Runs in your browser using Google Gemini.
+                </span>
+              </div>
+
+              <div id="status" class="status"></div>
+            </form>
+          </section>
+
+          <!-- Output Card -->
+          <section class="card output-card">
+            <div class="output-card-header">
+              <div>
+                <h2 class="card-title">AI‑generated resume bullets</h2>
+                <p class="card-subtitle">
+                  Exactly 5 lines, each under 20 words, starting with strong action verbs.
+                </p>
+              </div>
+              <div class="pill">
+                <span class="pill-dot"></span>
+                <span>Step 2 · Review & refine</span>
+              </div>
+            </div>
+
+            <ul id="outputList" class="output-list">
+              <!-- Bullets will be inserted here -->
+            </ul>
+            <p class="output-empty" id="outputEmptyText">
+              Fill in your details and click “Generate bullets with AI” to see suggestions here.
+            </p>
+
+            <p class="note">
+              For learning only, this page calls the Gemini API directly with
+              <code>fetch()</code>. In a real SaaS, you would proxy requests through a secure backend
+              so your API key never lives in the browser.
+            </p>
+          </section>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- =========================
+       JAVASCRIPT LOGIC
+       ========================= -->
+  <script>
+
+     // Backend proxy URL (no API key in frontend)
+// Same server when you open http://localhost:3000; full URL when you open from file://
+const BACKEND_URL =
+  window.location.protocol === "file:"
+    ? "http://localhost:3000/generate"
+    : "/generate";
+    // ============================
+    // 2. HELPER FUNCTIONS
+    // ============================
+
+    function buildPrompt(jobRole, experienceLevel, skills, projectDescription) {
+      const trimmedProject = projectDescription.trim();
+      const projectSection = trimmedProject
+        ? `\n\nProject to highlight:\n${trimmedProject}`
+        : "\n\nProject to highlight:\n(If no project is provided, use only the skills and role information.)";
+
+      return `You are an expert technical resume writer. Your task is to output exactly 5 resume bullet points.
+
+OUTPUT FORMAT (you must follow this exactly):
+- Your entire response must be a single line.
+- Write exactly 5 bullet points.
+- Separate each bullet with the three characters: space, vertical bar, vertical bar, vertical bar, space. So between bullet 1 and bullet 2 you write:  ||| 
+- Do not use numbering (no "1." or "2."). Do not use newlines. Do not add any text before the first bullet or after the fifth bullet.
+- Example of valid output: Developed a React dashboard for real-time analytics. ||| Implemented REST APIs that reduced load time by 30%. ||| Collaborated with design team on responsive UI components. ||| Wrote unit tests increasing coverage to 85%. ||| Documented API endpoints for the engineering team.
+
+Candidate context:
+- Target job role: ${jobRole}
+- Experience level: ${experienceLevel}
+- Skills: ${skills}
+${projectSection}
+
+Content rules for each bullet:
+- Under 20 words each. Start with a strong action verb. Focus on impact, tools, and responsibilities. No generic phrases. Do not invent technologies. Write in third person (no "I" or "my"). Do not include the characters ||| inside any bullet text.
+
+Now output your 5 bullets in the required format (single line, separated by  ||| ):`;
+    }
+
+    function buildRetryPrompt(jobRole, experienceLevel, skills, projectDescription) {
+      const proj = projectDescription.trim() ? projectDescription.trim().slice(0, 200) : "None";
+      return `Task: Reply with exactly 5 resume bullet points. Nothing else.
+
+Rules: Exactly 5 bullets. Separate them with:  |||  (space bar bar bar space). No numbering. No intro or outro. Each under 20 words, start with an action verb.
+
+Context: Role ${jobRole}. Experience: ${experienceLevel}. Skills: ${skills}. Project: ${proj}.
+
+Output format (copy this structure, replace with your 5 bullets):
+bullet one here ||| bullet two here ||| bullet three here ||| bullet four here ||| bullet five here`;
+    }
+
+    function postProcessBullets(rawText) {
+      if (!rawText) return [];
+
+      let segments = [];
+      const t = rawText.trim();
+
+      // 1) Prefer splitting by our explicit delimiter "|||"
+      if (t.includes("|||")) {
+        segments = t
+          .split("|||")
+          .map((s) => s.trim())
+          .filter((s) => s.length > 0);
+      } else {
+        // 2) Split by newlines first
+        const lines = t.split(/\r?\n/);
+
+        let cleanedLines = lines
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0)
+          .map((line) =>
+            line
+              .replace(/^[-*•]\s*/, "")
+              .replace(/^\d+[\.)]\s*/, "")
+          );
+
+        // 3) If still one chunk, try splitting by numbering (1. 2. 3. or 1) 2) 3))
+        if (cleanedLines.length === 1) {
+          const text = cleanedLines[0];
+          const byNumber = text
+            .split(/(?=\d+[\.)]\s+)/)
+            .map((part) => part.trim().replace(/^\d+[\.)]\s*/, ""))
+            .filter((part) => part.length > 0);
+          if (byNumber.length > 1) cleanedLines = byNumber;
+        }
+
+        // 4) If still one chunk, try " - " or " • " (some models use these)
+        if (cleanedLines.length === 1) {
+          const parts = cleanedLines[0].split(/\s+[-•]\s+/).map((s) => s.trim()).filter((s) => s.length > 0);
+          if (parts.length > 1) cleanedLines = parts;
+        }
+
+        segments = cleanedLines;
+      }
+
+      const firstFive = segments.slice(0, 5);
+
+      const limitedBullets = firstFive.map((bullet) => {
+        const words = bullet.split(/\s+/);
+        if (words.length <= 20) return bullet;
+        return words.slice(0, 20).join(" ") + "…";
+      });
+
+      return limitedBullets;
+    }
+
+    function setLoadingState(isLoading, message) {
+      const btn = document.getElementById("generateBtn");
+      const btnLabel = document.getElementById("btnLabel");
+      const btnSpinner = document.getElementById("btnSpinner");
+      const statusEl = document.getElementById("status");
+
+      if (isLoading) {
+        btn.disabled = true;
+        btnLabel.textContent = "Generating…";
+        btnSpinner.style.display = "inline-block";
+        statusEl.classList.remove("error", "success");
+      } else {
+        btn.disabled = false;
+        btnLabel.textContent = "Generate bullets with AI";
+        btnSpinner.style.display = "none";
+      }
+
+      if (message !== undefined) {
+        statusEl.textContent = message;
+      }
+    }
+
+    function showError(message) {
+      const statusEl = document.getElementById("status");
+      statusEl.textContent = message;
+      statusEl.classList.remove("success");
+      statusEl.classList.add("error");
+    }
+
+    function showSuccess(message) {
+      const statusEl = document.getElementById("status");
+      statusEl.textContent = message;
+      statusEl.classList.remove("error");
+      statusEl.classList.add("success");
+    }
+
+    function renderBullets(bullets) {
+      const outputList = document.getElementById("outputList");
+      const emptyText = document.getElementById("outputEmptyText");
+      outputList.innerHTML = "";
+
+      if (bullets.length === 0) {
+        emptyText.style.display = "block";
+        return;
+      }
+
+      emptyText.style.display = "none";
+
+      bullets.forEach((bullet) => {
+        const li = document.createElement("li");
+        li.textContent = bullet;
+        outputList.appendChild(li);
+      });
+    }
+
+    // ============================
+    // 3. SAVE / LOAD FORM DATA (PERSISTENCE)
+    // ============================
+    const FORM_STORAGE_KEY = "resumeFormData";
+
+    function loadFormData() {
+      try {
+        const saved = localStorage.getItem(FORM_STORAGE_KEY);
+        if (!saved) return;
+        const data = JSON.parse(saved);
+
+        if (data.jobRole) {
+          document.getElementById("jobRole").value = data.jobRole;
+        }
+        if (data.experienceLevel) {
+          document.getElementById("experienceLevel").value =
+            data.experienceLevel;
+        }
+        if (data.skills) {
+          document.getElementById("skills").value = data.skills;
+        }
+        if (data.projectDescription) {
+          document.getElementById("projectDescription").value =
+            data.projectDescription;
+        }
+      } catch (e) {
+        console.error("Error loading saved form data:", e);
+      }
+    }
+
+    function saveFormData() {
+      try {
+        const data = {
+          jobRole: document.getElementById("jobRole").value,
+          experienceLevel: document.getElementById("experienceLevel").value,
+          skills: document.getElementById("skills").value,
+          projectDescription:
+            document.getElementById("projectDescription").value,
+        };
+        localStorage.setItem(FORM_STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        console.error("Error saving form data:", e);
+      }
+    }
+
+    loadFormData();
+
+    // ============================
+    // 4. MAIN FORM HANDLER
+    // ============================
+    const form = document.getElementById("resume-form");
+    form.addEventListener("input", saveFormData);
+
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+
+      const jobRole = document.getElementById("jobRole").value.trim();
+      const experienceLevel = document
+        .getElementById("experienceLevel")
+        .value.trim();
+      const skills = document.getElementById("skills").value.trim();
+      const projectDescription =
+        document.getElementById("projectDescription").value;
+
+      if (!jobRole || !experienceLevel || !skills) {
+        showError("Please fill in job role, experience level, and skills.");
+        return;
+      }
+
+      
+
+      const prompt = buildPrompt(
+        jobRole,
+        experienceLevel,
+        skills,
+        projectDescription
+      );
+
+      setLoadingState(true, "Generating resume bullets with Gemini…");
+
+      try {
+        const requestBody = {
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: prompt }],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.3,
+            maxOutputTokens: 512,
+          },
+        };
+
+        const response = await fetch(BACKEND_URL, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify(requestBody),
+});
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error("Gemini API error response:", errorData);
+          throw new Error(
+            `Gemini API error: ${response.status} - ${
+              errorData.error?.message || response.statusText
+            }`
+          );
+        }
+
+        const data = await response.json();
+
+        const candidate =
+          data.candidates && data.candidates.length > 0
+            ? data.candidates[0]
+            : null;
+
+        const rawText =
+          candidate &&
+          candidate.content &&
+          candidate.content.parts &&
+          candidate.content.parts.length > 0
+            ? candidate.content.parts[0].text
+            : "";
+
+        if (!rawText) {
+          throw new Error(
+            "The model returned an empty response. Try again with more detail."
+          );
+        }
+
+        console.log("Gemini raw output:", rawText);
+        let bullets = postProcessBullets(rawText);
+        console.log("Parsed bullets (" + bullets.length + "):", bullets);
+
+        // If we got fewer than 5, retry once with a strict "exactly 5" prompt
+        if (bullets.length > 0 && bullets.length < 5) {
+          const retryPrompt = buildRetryPrompt(
+            jobRole,
+            experienceLevel,
+            skills,
+            projectDescription
+          );
+          const retryBody = {
+            contents: [{ role: "user", parts: [{ text: retryPrompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 512 },
+          };
+          const retryRes = await fetch(BACKEND_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(retryBody),
+          });
+          if (retryRes.ok) {
+            const retryData = await retryRes.json();
+            const retryCandidate = retryData.candidates?.[0];
+            const retryRaw =
+              retryCandidate?.content?.parts?.[0]?.text?.trim() || "";
+            if (retryRaw) {
+              const retryBullets = postProcessBullets(retryRaw);
+              console.log("Retry bullets (" + retryBullets.length + "):", retryBullets);
+              if (retryBullets.length >= bullets.length) {
+                bullets = retryBullets.slice(0, 5);
+              }
+            }
+          }
+        }
+
+        if (bullets.length === 0) {
+          throw new Error(
+            "Could not extract bullet points from the response. Try refining your inputs."
+          );
+        }
+
+        renderBullets(bullets);
+        saveFormData();
+        setLoadingState(false);
+        showSuccess("Generated successfully. Review and tweak any bullet to match your real experience.");
+      } catch (error) {
+        console.error(error);
+        setLoadingState(false);
+        showError(
+          error.message ||
+            "Something went wrong while generating bullets. Please try again or check the console."
+        );
+      }
+    });
+  </script>
+</body>
+</html>
